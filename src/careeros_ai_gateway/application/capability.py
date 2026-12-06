@@ -1,7 +1,7 @@
 """Provider-neutral capability contract, port and invocation use case."""
 
 from collections.abc import Mapping
-from typing import Protocol
+from typing import Literal, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
@@ -48,6 +48,43 @@ class ExtractedRequirement(ContractModel):
 
 class ExtractJobRequirementsOutput(ContractModel):
     requirements: tuple[ExtractedRequirement, ...] = Field(max_length=100)
+
+
+CAREER_DIRECTION = "interpret-career-direction"
+
+
+class CareerDirectionInput(ContractModel):
+    text: str = Field(min_length=1, max_length=4_000, pattern=r"\S")
+
+
+class CareerDirectionSuggestion(ContractModel):
+    kind: Literal[
+        "target_role",
+        "target_sector",
+        "objective",
+        "work_preference",
+        "achievement",
+        "responsibility",
+        "domain_knowledge",
+        "constraint",
+    ]
+    excerpt: str = Field(min_length=1, max_length=400)
+
+
+class CareerDirectionOutput(ContractModel):
+    suggestions: tuple[CareerDirectionSuggestion, ...] = Field(max_length=20)
+
+    def grounded_in(self, text: str) -> CareerDirectionOutput:
+        retained = tuple(
+            dict.fromkeys(
+                item
+                for item in self.suggestions
+                if item.excerpt.strip()
+                and item.excerpt in text
+                and not any(marker in item.excerpt for marker in ("[EMAIL]", "[URL]", "[PHONE]"))
+            )
+        )
+        return CareerDirectionOutput(suggestions=retained)
 
 
 class CapabilityProvenance(ContractModel):
