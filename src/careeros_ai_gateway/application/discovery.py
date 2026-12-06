@@ -22,7 +22,7 @@ Term = Annotated[str, StringConstraints(min_length=1, max_length=60)]
 
 
 class SearchInput(ContractModel):
-    target_roles: tuple[Term, ...] = Field(min_length=1, max_length=5)
+    target_roles: tuple[Term, ...] = Field(min_length=1, max_length=20)
     locations: tuple[Term, ...] = Field(min_length=1, max_length=5)
     remote_policy: Literal["any", "remote", "hybrid", "onsite"]
     contract_types: tuple[Term, ...] = Field(min_length=1, max_length=5)

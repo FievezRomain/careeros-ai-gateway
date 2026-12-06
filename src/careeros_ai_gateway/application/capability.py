@@ -1,7 +1,9 @@
 """Provider-neutral capability contract, port and invocation use case."""
 
+import re
+import unicodedata
 from collections.abc import Mapping
-from typing import Literal, Protocol
+from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
@@ -51,6 +53,7 @@ class ExtractJobRequirementsOutput(ContractModel):
 
 
 CAREER_DIRECTION = "interpret-career-direction"
+DISCOVERY_ROLES = "suggest-discovery-roles"
 
 
 class CareerDirectionInput(ContractModel):
@@ -85,6 +88,40 @@ class CareerDirectionOutput(ContractModel):
             )
         )
         return CareerDirectionOutput(suggestions=retained)
+
+
+RoleSource = Annotated[str, Field(min_length=1, max_length=400, pattern=r"\S")]
+
+
+class DiscoveryRoleInput(ContractModel):
+    evidence: tuple[RoleSource, ...] = Field(max_length=20)
+    preferences: tuple[RoleSource, ...] = Field(max_length=10)
+
+
+class DiscoveryRoleSuggestion(ContractModel):
+    title: str = Field(min_length=1, max_length=200)
+    source: int = Field(ge=0, le=29)
+
+
+class DiscoveryRoleOutput(ContractModel):
+    roles: tuple[DiscoveryRoleSuggestion, ...] = Field(max_length=10)
+
+    def grounded_in(self, sources: tuple[str, ...]) -> DiscoveryRoleOutput:
+        retained: dict[str, DiscoveryRoleSuggestion] = {}
+        for item in self.roles:
+            title = " ".join(unicodedata.normalize("NFKC", item.title).split())
+            term = title.casefold()
+            if (
+                item.source >= len(sources)
+                or not sources[item.source].strip()
+                or not re.fullmatch(r"[\w .+#'’-]{2,60}", term)
+                or not re.search(r"[^\W\d_]", term)
+                or re.search(r"\d(?:[ .-]*\d){6}", term)
+                or re.search(r"\b(?:https?\b|www\.|[\w-]+\.(?:com|net|org|io|fr|eu)\b)", term)
+            ):
+                continue
+            retained.setdefault(term, DiscoveryRoleSuggestion(title=title, source=item.source))
+        return DiscoveryRoleOutput(roles=tuple(retained.values()))
 
 
 class CapabilityProvenance(ContractModel):

@@ -31,6 +31,7 @@ from careeros_ai_gateway.adapters.openai import OpenAIResponsesGateway, Response
 from careeros_ai_gateway.adapters.policy import FallbackGateway, FixedWindowQuota
 from careeros_ai_gateway.application.capability import (
     CAREER_DIRECTION,
+    DISCOVERY_ROLES,
     AccountContext,
     CapabilityGateway,
     CapabilityInputInvalid,
@@ -47,7 +48,12 @@ from careeros_ai_gateway.application.capability import (
 from careeros_ai_gateway.application.discovery import DISCOVER, DiscoverJobLinks
 
 _IDEMPOTENCY = re.compile(r"^[A-Za-z0-9._:-]{16,128}$")
-_VERSIONS = {"extract-job-requirements": "1.0", DISCOVER: "1.0", CAREER_DIRECTION: "1.0"}
+_VERSIONS = {
+    "extract-job-requirements": "1.0",
+    DISCOVER: "1.0",
+    CAREER_DIRECTION: "1.0",
+    DISCOVERY_ROLES: "1.0",
+}
 
 
 class Settings(BaseSettings):
