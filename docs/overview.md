@@ -67,6 +67,11 @@ stable derived idempotency keys. This stateless service does not claim durable r
 
 ## Contract rules
 
+`interpret-career-direction` version `1.0` accepts a single `text` field and
+returns categorized, verbatim suggestions. The gateway redacts contact data,
+discards unsupported excerpts and sends requests with provider storage disabled.
+Profile owns review and confirmation of each suggested fact or preference.
+
 `discover-job-links` version `1.0` accepts up to five normalized values each for
 `targetRoles`, `locations` and `contractTypes`, plus `remotePolicy`. The model
 uses structured output and exact signature terms to compose up to three distinct

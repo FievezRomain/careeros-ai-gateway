@@ -5,6 +5,7 @@ import pytest
 
 from careeros_ai_gateway.adapters.openai import OpenAIResponsesGateway
 from careeros_ai_gateway.application.capability import (
+    CAREER_DIRECTION,
     CapabilityInputInvalid,
     CapabilityInvocation,
     ProviderResponseInvalid,
@@ -37,6 +38,42 @@ def invocation(input_payload: dict[str, object]) -> CapabilityInvocation:
     return CapabilityInvocation(
         capability_version="1.0", input_schema_version="1.0", input=input_payload
     )
+
+
+def test_career_direction_keeps_only_grounded_and_redacted_suggestions() -> None:
+    responses = FakeResponses(
+        {
+            "suggestions": [
+                {"kind": "objective", "excerpt": "I want to work in transport"},
+                {"kind": "achievement", "excerpt": "I automated daily reports"},
+                {"kind": "achievement", "excerpt": "I managed twenty people"},
+                {"kind": "constraint", "excerpt": "[EMAIL]"},
+            ],
+        }
+    )
+    gateway = OpenAIResponsesGateway(responses, "synthetic-model")
+    result = gateway.invoke(
+        CAREER_DIRECTION,
+        invocation(
+            {
+                "text": (
+                    "I automated daily reports. I want to work in transport. "
+                    "example@example.invalid"
+                ),
+            }
+        ),
+        "fixture-direction-00001",
+    )
+    assert result.output == {
+        "suggestions": [
+            {"kind": "objective", "excerpt": "I want to work in transport"},
+            {"kind": "achievement", "excerpt": "I automated daily reports"},
+        ]
+    }
+    assert result.provenance.prompt_version == "interpret-career-direction-v1"
+    assert "example@example.invalid" not in str(responses.calls)
+    assert "[EMAIL]" in str(responses.calls)
+    assert responses.calls[0]["store"] is False
 
 
 def test_validates_redacts_and_revalidates_structured_output() -> None:
