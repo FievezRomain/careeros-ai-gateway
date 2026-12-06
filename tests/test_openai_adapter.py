@@ -6,6 +6,7 @@ import pytest
 from careeros_ai_gateway.adapters.openai import OpenAIResponsesGateway
 from careeros_ai_gateway.application.capability import (
     CAREER_DIRECTION,
+    DISCOVERY_ROLES,
     CapabilityInputInvalid,
     CapabilityInvocation,
     ProviderResponseInvalid,
@@ -73,6 +74,34 @@ def test_career_direction_keeps_only_grounded_and_redacted_suggestions() -> None
     assert result.provenance.prompt_version == "interpret-career-direction-v1"
     assert "example@example.invalid" not in str(responses.calls)
     assert "[EMAIL]" in str(responses.calls)
+    assert responses.calls[0]["store"] is False
+
+
+def test_role_suggestions_exclude_untraceable_titles_and_contact_information() -> None:
+    responses = FakeResponses(
+        {
+            "roles": [
+                {"title": "Renewable Energy Analyst", "source": 1},
+                {"title": "renewable energy analyst", "source": 0},
+                {"title": "Project Lead", "source": 2},
+                {"title": "example.com", "source": 0},
+                {"title": "contact@example.invalid", "source": 0},
+            ]
+        }
+    )
+    gateway = OpenAIResponsesGateway(responses, "synthetic-model")
+    result = gateway.invoke(
+        DISCOVERY_ROLES,
+        invocation(
+            {
+                "evidence": ["Skill: business analysis example@example.invalid"],
+                "preferences": ["Work in renewable energy"],
+            }
+        ),
+        "fixture-discovery-roles-001",
+    )
+    assert result.output == {"roles": [{"title": "Renewable Energy Analyst", "source": 1}]}
+    assert "example@example.invalid" not in str(responses.calls)
     assert responses.calls[0]["store"] is False
 
 
